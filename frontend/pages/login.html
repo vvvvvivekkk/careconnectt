@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login — HealthSync</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <style>
+        .auth-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .auth-page::before {
+            content: '';
+            position: absolute;
+            top: -30%;
+            right: -20%;
+            width: 600px; height: 600px;
+            background: radial-gradient(circle, rgba(0,212,170,0.07) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+        .auth-card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(24px);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            padding: 3rem;
+            width: 100%;
+            max-width: 440px;
+            position: relative;
+            z-index: 1;
+        }
+        .auth-logo {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        .auth-logo .icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+        .auth-logo h1 { font-size: 1.75rem; }
+        .auth-logo p { color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.5rem; }
+        .auth-footer { text-align: center; margin-top: 1.5rem; color: var(--text-secondary); font-size: 0.85rem; }
+        .auth-footer a { color: var(--primary); font-weight: 600; }
+        .auth-divider { text-align: center; color: var(--text-muted); font-size: 0.8rem; margin: 1.5rem 0; position: relative; }
+        .auth-divider::before, .auth-divider::after { content: ''; position: absolute; top: 50%; width: 40%; height: 1px; background: var(--border-color); }
+        .auth-divider::before { left: 0; }
+        .auth-divider::after { right: 0; }
+        .demo-info {
+            background: rgba(0,212,170,0.06);
+            border: 1px solid rgba(0,212,170,0.15);
+            border-radius: var(--radius-md);
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        .demo-info strong { color: var(--primary); }
+    </style>
+</head>
+<body>
+    <div class="auth-page">
+        <div class="auth-card animate-fade-up">
+            <div class="auth-logo">
+                <div class="icon">💊</div>
+                <h1 class="text-gradient">Welcome Back</h1>
+                <p>Sign in to your HealthSync account</p>
+            </div>
+
+            <div class="demo-info">
+                <strong>Demo Credentials:</strong><br>
+                Patient: <strong>patient@demo.com</strong> / <strong>patient123</strong><br>
+                Doctor: <strong>dr.sharma@healthsync.com</strong> / <strong>doctor123</strong>
+            </div>
+
+            <form id="login-form">
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" class="form-input" id="login-email" placeholder="you@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" class="form-input" id="login-password" placeholder="Enter your password" required>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block btn-lg" id="login-btn">
+                    Sign In →
+                </button>
+            </form>
+
+            <div class="auth-footer">
+                Don't have an account? <a href="/register">Sign Up</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script>
+        if (api.isAuthenticated()) {
+            window.location.href = '/dashboard';
+        }
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('login-btn');
+            btn.disabled = true;
+            btn.textContent = 'Signing in...';
+
+            try {
+                const email = document.getElementById('login-email').value;
+                const password = document.getElementById('login-password').value;
+                await api.login(email, password);
+                showToast('Welcome back!', 'success');
+                setTimeout(() => window.location.href = '/dashboard', 500);
+            } catch (err) {
+                showToast(err.message || 'Login failed', 'error');
+                btn.disabled = false;
+                btn.textContent = 'Sign In →';
+            }
+        });
+    </script>
+</body>
+</html>

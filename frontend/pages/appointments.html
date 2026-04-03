@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Appointments — HealthSync</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+    <nav class="navbar"><div class="navbar-inner"><a href="/dashboard" class="navbar-brand"><span class="logo-icon">💊</span><span class="text-gradient">HealthSync</span></a><div class="navbar-auth"><button class="btn btn-ghost btn-sm" onclick="api.logout()">Logout</button></div></div></nav>
+    <div class="app-layout">
+        <aside class="sidebar"><ul class="sidebar-menu"><li class="sidebar-section-title">Main</li><li><a href="/dashboard"><span class="icon">📊</span> Dashboard</a></li><li><a href="/health-tips"><span class="icon">🏥</span> Health Tips</a></li><li><a href="/telemedicine"><span class="icon">💻</span> Telemedicine</a></li><li class="sidebar-section-title">Tools</li><li><a href="/cycle-tracker"><span class="icon">🌸</span> Cycle Tracker</a></li><li><a href="/chatbot"><span class="icon">🤖</span> AI Chatbot</a></li><li><a href="/reports"><span class="icon">📋</span> Reports</a></li><li><a href="/appointments" class="active"><span class="icon">⏰</span> Appointments</a></li></ul></aside>
+        <main class="main-content">
+            <div class="page-header" style="display:flex;justify-content:space-between;align-items:center">
+                <div><h1 class="page-title">⏰ Appointments</h1><p class="page-subtitle">Schedule and manage your doctor appointments</p></div>
+                <button class="btn btn-primary" onclick="openBookModal()">+ Book Appointment</button>
+            </div>
+
+            <div class="tabs">
+                <button class="tab active" onclick="filterAppts('')">All</button>
+                <button class="tab" onclick="filterAppts('scheduled')">Scheduled</button>
+                <button class="tab" onclick="filterAppts('completed')">Completed</button>
+                <button class="tab" onclick="filterAppts('cancelled')">Cancelled</button>
+            </div>
+
+            <!-- Reminders -->
+            <div id="reminders-section" style="margin-bottom:2rem"></div>
+
+            <!-- Appointments List -->
+            <div id="appointments-list"><div class="empty-state"><p>Loading...</p></div></div>
+
+            <!-- Book Modal -->
+            <div class="modal-overlay" id="book-modal">
+                <div class="modal-content">
+                    <div class="modal-header"><h3>Book Appointment</h3><button class="modal-close" onclick="closeBookModal()">✕</button></div>
+                    <form id="book-form">
+                        <div class="form-group"><label class="form-label">Select Doctor</label><select class="form-select" id="book-doctor" required></select></div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+                            <div class="form-group"><label class="form-label">Date</label><input type="date" class="form-input" id="book-date" required></div>
+                            <div class="form-group"><label class="form-label">Time</label><input type="time" class="form-input" id="book-time" required></div>
+                        </div>
+                        <div class="form-group"><label class="form-label">Reason</label><textarea class="form-textarea" id="book-reason" rows="2" placeholder="Brief reason for visit..."></textarea></div>
+                        <button type="submit" class="btn btn-primary btn-block">Book Appointment</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Reschedule Modal -->
+            <div class="modal-overlay" id="reschedule-modal">
+                <div class="modal-content">
+                    <div class="modal-header"><h3>Reschedule</h3><button class="modal-close" onclick="document.getElementById('reschedule-modal').classList.remove('active')">✕</button></div>
+                    <form id="reschedule-form">
+                        <input type="hidden" id="resched-id">
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+                            <div class="form-group"><label class="form-label">New Date</label><input type="date" class="form-input" id="resched-date" required></div>
+                            <div class="form-group"><label class="form-label">New Time</label><input type="time" class="form-input" id="resched-time" required></div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">Reschedule</button>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="/js/api.js"></script>
+    <script>
+    if(!requireAuth())throw'auth';
+    let currentStatus='';
+
+    function filterAppts(s){currentStatus=s;document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',(s===''&&i===0)||(s==='scheduled'&&i===1)||(s==='completed'&&i===2)||(s==='cancelled'&&i===3)));loadAppointments();}
+
+    async function loadAppointments(){try{
+    const d=await api.getAppointments(currentStatus);const el=document.getElementById('appointments-list');
+    if(!d.appointments?.length){el.innerHTML='<div class="empty-state"><div class="icon">📅</div><h3>No appointments</h3><p>Book your first appointment with a doctor.</p></div>';return;}
+    el.innerHTML=d.appointments.map(a=>{
+    const statusColors={scheduled:'info',completed:'success',cancelled:'danger',rescheduled:'warning'};
+    return`<div class="doctor-card" style="display:flex;align-items:center;gap:1.5rem;margin-bottom:1rem">
+    <div style="flex:1"><div class="doctor-name">${a.doctor_name}</div><div class="doctor-spec">${a.specialization}</div>
+    <div class="doctor-info">📅 ${a.date} at ${a.time} ${a.reason?'· '+a.reason:''}</div></div>
+    <span class="badge badge-${statusColors[a.status]||'info'}">${a.status}</span>
+    ${a.status==='scheduled'||a.status==='rescheduled'?`<div style="display:flex;gap:0.5rem">
+    <button class="btn btn-ghost btn-sm" onclick="openReschedule(${a.id})">📅 Reschedule</button>
+    <button class="btn btn-danger btn-sm" onclick="cancelAppt(${a.id})">✕ Cancel</button></div>`:''}</div>`;
+    }).join('');}catch(e){showToast('Error loading appointments','error');}}
+
+    async function loadReminders(){try{const d=await api.getAppointmentReminders();const el=document.getElementById('reminders-section');
+    if(d.reminders?.length){el.innerHTML='<div class="section-header"><h3 class="section-title">🔔 Upcoming Reminders</h3></div>'+d.reminders.map(r=>
+    `<div class="alert-card ${r.urgency==='high'?'warning':'info'}"><span class="alert-icon">📅</span><div><div class="alert-title">${r.doctor_name} — ${r.specialization}</div><div class="alert-message">${r.date} at ${r.time} · ${r.days_until===0?'Today!':r.days_until+' days away'}</div></div></div>`).join('');}
+    }catch(e){}}
+
+    function openBookModal(){document.getElementById('book-modal').classList.add('active');loadDoctorOptions();}
+    function closeBookModal(){document.getElementById('book-modal').classList.remove('active');}
+
+    async function loadDoctorOptions(){try{const d=await api.getDoctors();const sel=document.getElementById('book-doctor');
+    sel.innerHTML='<option value="">Choose a doctor</option>'+d.doctors.map(doc=>`<option value="${doc.id}">${doc.name} — ${doc.specialization} (₹${doc.consultation_fee})</option>`).join('');}catch(e){}}
+
+    document.getElementById('book-form').addEventListener('submit',async(e)=>{e.preventDefault();try{
+    await api.scheduleAppointment({doctor_id:parseInt(document.getElementById('book-doctor').value),appointment_date:document.getElementById('book-date').value,appointment_time:document.getElementById('book-time').value,reason:document.getElementById('book-reason').value});
+    showToast('Appointment booked!','success');closeBookModal();document.getElementById('book-form').reset();loadAppointments();loadReminders();}catch(e){showToast(e.message,'error');}});
+
+    function openReschedule(id){document.getElementById('resched-id').value=id;document.getElementById('reschedule-modal').classList.add('active');}
+
+    document.getElementById('reschedule-form').addEventListener('submit',async(e)=>{e.preventDefault();try{
+    await api.updateAppointment(parseInt(document.getElementById('resched-id').value),{appointment_date:document.getElementById('resched-date').value,appointment_time:document.getElementById('resched-time').value});
+    showToast('Rescheduled!','success');document.getElementById('reschedule-modal').classList.remove('active');loadAppointments();}catch(e){showToast(e.message,'error');}});
+
+    async function cancelAppt(id){if(!confirm('Cancel this appointment?'))return;try{await api.cancelAppointment(id);showToast('Cancelled','info');loadAppointments();}catch(e){showToast(e.message,'error');}}
+
+    // Check URL params for pre-selected doctor
+    const params=new URLSearchParams(location.search);
+    if(params.get('doctor')){openBookModal();setTimeout(()=>{document.getElementById('book-doctor').value=params.get('doctor');},1000);}
+
+    loadAppointments();loadReminders();
+    </script>
+</body>
+</html>

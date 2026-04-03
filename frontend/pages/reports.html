@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Medical Reports — HealthSync</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+    <nav class="navbar"><div class="navbar-inner"><a href="/dashboard" class="navbar-brand"><span class="logo-icon">💊</span><span class="text-gradient">HealthSync</span></a><div class="navbar-auth"><button class="btn btn-ghost btn-sm" onclick="api.logout()">Logout</button></div></div></nav>
+    <div class="app-layout">
+        <aside class="sidebar"><ul class="sidebar-menu"><li class="sidebar-section-title">Main</li><li><a href="/dashboard"><span class="icon">📊</span> Dashboard</a></li><li><a href="/health-tips"><span class="icon">🏥</span> Health Tips</a></li><li><a href="/telemedicine"><span class="icon">💻</span> Telemedicine</a></li><li class="sidebar-section-title">Tools</li><li><a href="/cycle-tracker"><span class="icon">🌸</span> Cycle Tracker</a></li><li><a href="/chatbot"><span class="icon">🤖</span> AI Chatbot</a></li><li><a href="/reports" class="active"><span class="icon">📋</span> Reports</a></li><li><a href="/appointments"><span class="icon">⏰</span> Appointments</a></li></ul></aside>
+        <main class="main-content">
+            <div class="page-header"><h1 class="page-title">📊 Medical Reports</h1><p class="page-subtitle">Upload, analyze, and track your medical reports</p></div>
+
+            <div class="tabs">
+                <button class="tab active" onclick="showRTab('upload')">Upload & Analyze</button>
+                <button class="tab" onclick="showRTab('history')">Report History</button>
+                <button class="tab" onclick="showRTab('predictions')">Risk Predictions</button>
+            </div>
+
+            <div id="tab-upload">
+                <div class="upload-area" id="upload-area" onclick="document.getElementById('report-file').click()">
+                    <div class="icon">📄</div>
+                    <h3>Drop your report here or click to browse</h3>
+                    <p>Supports PDF, JPG, PNG — Max 10MB</p>
+                    <input type="file" id="report-file" style="display:none" accept=".pdf,.jpg,.jpeg,.png">
+                </div>
+                <div style="display:flex;gap:1rem;margin-top:1rem;align-items:end">
+                    <div class="form-group" style="flex:1;margin:0"><label class="form-label">Report Type</label>
+                        <select class="form-select" id="report-type"><option value="general">General</option><option value="blood_test">Blood Test</option><option value="xray">X-Ray</option><option value="mri">MRI</option></select></div>
+                    <div class="form-group" style="flex:1;margin:0"><label class="form-label">Report Date</label><input type="date" class="form-input" id="report-date"></div>
+                    <button class="btn btn-primary" id="upload-btn" disabled onclick="uploadReport()">Upload & Analyze</button>
+                </div>
+                <div id="analysis-results" style="margin-top:2rem"></div>
+            </div>
+
+            <div id="tab-history" style="display:none"><div id="reports-list"><div class="empty-state"><p>Loading...</p></div></div></div>
+
+            <div id="tab-predictions" style="display:none"><div id="predictions-content"><div class="empty-state"><p>Loading...</p></div></div></div>
+        </main>
+    </div>
+    <script src="/js/api.js"></script>
+    <script>
+    if(!requireAuth())throw'auth';
+    let selectedFile=null;
+    function showRTab(t){['upload','history','predictions'].forEach(x=>document.getElementById('tab-'+x).style.display=x===t?'block':'none');
+    document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('active',(t==='upload'&&i===0)||(t==='history'&&i===1)||(t==='predictions'&&i===2)));
+    if(t==='history')loadReports();if(t==='predictions')loadPredictions();}
+
+    const ua=document.getElementById('upload-area');
+    ua.addEventListener('dragover',e=>{e.preventDefault();ua.classList.add('dragover');});
+    ua.addEventListener('dragleave',()=>ua.classList.remove('dragover'));
+    ua.addEventListener('drop',e=>{e.preventDefault();ua.classList.remove('dragover');const f=e.dataTransfer.files[0];if(f)setFile(f);});
+    document.getElementById('report-file').addEventListener('change',e=>{if(e.target.files[0])setFile(e.target.files[0]);});
+    function setFile(f){selectedFile=f;ua.querySelector('h3').textContent='Selected: '+f.name;document.getElementById('upload-btn').disabled=false;}
+
+    async function uploadReport(){if(!selectedFile)return;const btn=document.getElementById('upload-btn');btn.disabled=true;btn.textContent='Analyzing...';
+    try{const fd=new FormData();fd.append('file',selectedFile);fd.append('report_type',document.getElementById('report-type').value);fd.append('report_date',document.getElementById('report-date').value);
+    const d=await api.uploadReport(fd);showToast('Report analyzed!','success');
+    const el=document.getElementById('analysis-results');
+    let html='<div class="analysis-result"><h3 style="margin-bottom:1rem">Analysis Results</h3>';
+    html+=`<div style="display:flex;gap:1rem;margin-bottom:1.5rem"><span class="badge badge-${d.analysis.overall_status==='healthy'?'success':'warning'}">${d.analysis.overall_status}</span><span style="color:var(--text-muted);font-size:0.85rem">${d.analysis.metrics_analyzed} metrics · ${d.analysis.abnormal_count} abnormal</span></div>`;
+    if(d.analysis.findings?.length){html+='<h4 style="margin-bottom:0.75rem">Findings</h4>';d.analysis.findings.forEach(f=>{html+=`<div class="metric-row"><span class="metric-name">${f}</span></div>`;});}
+    if(d.analysis.risk_factors?.length){html+='<h4 style="margin:1rem 0 0.75rem">Risk Factors</h4>';d.analysis.risk_factors.forEach(r=>{html+=`<div class="alert-card warning" style="margin-bottom:0.5rem"><span class="alert-icon">⚠️</span><div class="alert-message">${r}</div></div>`;});}
+    if(d.analysis.recommendations?.length){html+='<h4 style="margin:1rem 0 0.75rem">Recommendations</h4>';d.analysis.recommendations.forEach(r=>{html+=`<div class="alert-card info" style="margin-bottom:0.5rem"><span class="alert-icon">💡</span><div class="alert-message">${r}</div></div>`;});}
+    html+='</div>';el.innerHTML=html;}catch(e){showToast(e.message,'error');}finally{btn.disabled=false;btn.textContent='Upload & Analyze';}}
+
+    async function loadReports(){try{const d=await api.getReports();const el=document.getElementById('reports-list');
+    if(!d.reports?.length){el.innerHTML='<div class="empty-state"><div class="icon">📋</div><h3>No reports</h3><p>Upload your first report.</p></div>';return;}
+    el.innerHTML=d.reports.map(r=>`<div class="alert-card info" style="cursor:pointer" onclick="viewReport(${r.id})"><span class="alert-icon">📄</span><div style="flex:1"><div class="alert-title">${r.file_name}</div><div class="alert-message">${r.report_type} · ${formatDate(r.uploaded_at)}</div></div><span class="badge badge-${r.has_analysis?'success':'warning'}">${r.status}</span></div>`).join('');}catch(e){showToast('Error','error');}}
+
+    async function viewReport(id){try{const d=await api.getReport(id);showRTab('upload');
+    const el=document.getElementById('analysis-results');let html='<div class="analysis-result"><h3>'+d.file_name+'</h3>';
+    if(d.extracted_data){html+='<h4 style="margin:1rem 0 0.5rem">Extracted Metrics</h4>';
+    Object.values(d.extracted_data).forEach(m=>{html+=`<div class="metric-row"><span class="metric-name">${m.label}</span><span class="metric-value ${m.status}">${m.value} ${m.unit}</span><span class="metric-range">${m.reference_range}</span></div>`;});}
+    html+='</div>';el.innerHTML=html;}catch(e){showToast('Error','error');}}
+
+    async function loadPredictions(){try{const d=await api.getReportPredictions();const el=document.getElementById('predictions-content');
+    if(!d.predictions?.length){el.innerHTML='<div class="empty-state"><div class="icon">📊</div><h3>No predictions</h3><p>Upload reports to get risk predictions.</p></div>';return;}
+    el.innerHTML='<div class="glass-card"><h3 style="margin-bottom:1.5rem">Health Risk Predictions</h3>'+d.predictions.map(p=>{
+    const w=Math.round(p.risk_score*100);return`<div class="risk-card risk-${p.risk_level}"><div style="flex:1"><strong>${p.condition}</strong><div style="color:var(--text-muted);font-size:0.85rem;margin-top:4px">${p.prevention}</div><div class="risk-meter" style="width:120px;margin-top:8px"><div class="risk-meter-fill" style="width:${w}%"></div></div></div><div style="text-align:right"><span class="badge badge-${p.risk_level==='low'?'success':p.risk_level==='moderate'?'warning':'danger'}">${p.risk_level}</span><div style="font-size:0.8rem;color:var(--text-muted);margin-top:4px">${w}%</div></div></div>`;
+    }).join('')+'<p style="color:var(--text-muted);font-size:0.8rem;margin-top:1.5rem">'+d.recommendation+'</p></div>';}catch(e){showToast('Error','error');}}
+    </script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chatbot — HealthSync</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+    <nav class="navbar"><div class="navbar-inner"><a href="/dashboard" class="navbar-brand"><span class="logo-icon">💊</span><span class="text-gradient">HealthSync</span></a><div class="navbar-auth"><button class="btn btn-ghost btn-sm" onclick="api.logout()">Logout</button></div></div></nav>
+    <div class="app-layout">
+        <aside class="sidebar"><ul class="sidebar-menu"><li class="sidebar-section-title">Main</li><li><a href="/dashboard"><span class="icon">📊</span> Dashboard</a></li><li><a href="/health-tips"><span class="icon">🏥</span> Health Tips</a></li><li><a href="/telemedicine"><span class="icon">💻</span> Telemedicine</a></li><li class="sidebar-section-title">Tools</li><li><a href="/cycle-tracker"><span class="icon">🌸</span> Cycle Tracker</a></li><li><a href="/chatbot" class="active"><span class="icon">🤖</span> AI Chatbot</a></li><li><a href="/reports"><span class="icon">📋</span> Reports</a></li><li><a href="/appointments"><span class="icon">⏰</span> Appointments</a></li></ul></aside>
+        <main class="main-content" style="padding:1rem 2rem">
+            <div class="chat-container">
+                <div style="padding:1rem 1.5rem;border-bottom:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between">
+                    <div style="display:flex;align-items:center;gap:0.75rem"><span style="font-size:1.5rem">🤖</span><div><strong>HealthSync AI</strong><br><small style="color:var(--primary)">● Online</small></div></div>
+                    <label class="btn btn-secondary btn-sm" style="cursor:pointer">📷 Image<input type="file" id="image-input" accept="image/*" style="display:none"></label>
+                </div>
+                <div class="chat-messages" id="chat-messages">
+                    <div class="chat-bubble bot">Hello! 👋 I can help with health questions and symptom image analysis.</div>
+                    <div class="suggestions" id="init-sug">
+                        <span class="suggestion-chip" onclick="sendChip(this)">Headache relief</span>
+                        <span class="suggestion-chip" onclick="sendChip(this)">Better sleep tips</span>
+                        <span class="suggestion-chip" onclick="sendChip(this)">Manage stress</span>
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chat-input" placeholder="Ask a health question..." onkeypress="if(event.key==='Enter')sendMsg()">
+                    <button onclick="sendMsg()">➤</button>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="/js/api.js"></script>
+    <script>
+    if(!requireAuth())throw'auth';
+    const cm=document.getElementById('chat-messages');
+    function addMsg(t,r){const b=document.createElement('div');b.className='chat-bubble '+r;b.innerHTML=t;cm.appendChild(b);cm.scrollTop=cm.scrollHeight;}
+    function addSug(s){if(!s?.length)return;const d=document.createElement('div');d.className='suggestions';d.innerHTML=s.map(x=>`<span class="suggestion-chip" onclick="sendChip(this)">${x}</span>`).join('');cm.appendChild(d);cm.scrollTop=cm.scrollHeight;}
+    function sendChip(el){document.getElementById('chat-input').value=el.textContent;sendMsg();}
+    async function sendMsg(){const inp=document.getElementById('chat-input');const m=inp.value.trim();if(!m)return;inp.value='';document.getElementById('init-sug')?.remove();addMsg(escapeHtml(m),'user');
+    const t=document.createElement('div');t.className='chat-bubble bot';t.innerHTML='<span style="animation:pulse 1s infinite">Thinking...</span>';cm.appendChild(t);cm.scrollTop=cm.scrollHeight;
+    try{const d=await api.sendMessage(m);t.remove();let x='';if(d.specialist)x=`<br><small style="color:var(--text-muted)">Specialist: ${d.specialist}</small>`;addMsg(d.bot_response+x,'bot');addSug(d.suggestions);}catch(e){t.remove();addMsg('Error. Try again.','bot');}}
+    document.getElementById('image-input').addEventListener('change',async(e)=>{const f=e.target.files[0];if(!f)return;addMsg('📷 '+f.name,'user');
+    const t=document.createElement('div');t.className='chat-bubble bot';t.innerHTML='🔬 Analyzing...';cm.appendChild(t);
+    try{const fd=new FormData();fd.append('file',f);fd.append('description','Symptom');const d=await api.uploadImage(fd);t.remove();let h=d.bot_response;
+    if(d.analysis?.results){h+='<br><br><strong>Results:</strong>';d.analysis.results.forEach(r=>{h+=`<br>• ${r.condition} (${(r.confidence*100).toFixed(0)}%) — ${r.recommended_tests.join(', ')}`;});}
+    addMsg(h,'bot');}catch(e){t.remove();addMsg('Analysis failed.','bot');}e.target.value='';});
+    </script>
+</body>
+</html>
