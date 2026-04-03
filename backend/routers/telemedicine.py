@@ -18,6 +18,7 @@ router = APIRouter(prefix="/api", tags=["Telemedicine"])
 # --- Schemas ---
 class ConsultationCreate(BaseModel):
     doctor_id: int
+    reason: str
     appointment_id: Optional[int] = None
 
 
@@ -108,12 +109,17 @@ def create_consultation(req: ConsultationCreate, current_user: User = Depends(ge
         appointment_id=req.appointment_id,
         doctor_id=req.doctor_id,
         patient_id=current_user.id,
-        meeting_link=meeting_link,
+        meeting_link=f"/video-call?room={room_id}",
         meeting_room_id=room_id,
+        reason=req.reason
     )
     db.add(consultation)
     db.commit()
     db.refresh(consultation)
+
+    # Update final meeting link with the DB ID
+    consultation.meeting_link = f"/video-call?room={room_id}&id={consultation.id}"
+    db.commit()
 
     return {
         "id": consultation.id,
@@ -145,13 +151,41 @@ def list_consultations(current_user: User = Depends(get_current_user), db: Sessi
                 "room_id": c.meeting_room_id,
                 "diagnosis": c.diagnosis,
                 "treatment_plan": c.treatment_plan,
+                "reason": c.reason,
                 "status": c.status,
                 "created_at": str(c.created_at),
                 "doctor_id": c.doctor_id,
+                "doctor_name": c.doctor.user.full_name,
+                "doctor_specialization": c.doctor.specialization,
                 "patient_id": c.patient_id,
+                "patient_name": c.patient.full_name,
             }
             for c in consultations
         ]
+    }
+
+
+@router.get("/consultations/{consultation_id}")
+def get_consultation(consultation_id: int, current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Get a single consultation by ID."""
+    c = db.query(Consultation).filter(Consultation.id == consultation_id).first()
+    if not c:
+        raise HTTPException(status_code=404, detail="Consultation not found")
+
+    return {
+        "id": c.id,
+        "meeting_link": c.meeting_link,
+        "room_id": c.meeting_room_id,
+        "diagnosis": c.diagnosis,
+        "treatment_plan": c.treatment_plan,
+        "reason": c.reason,
+        "status": c.status,
+        "created_at": str(c.created_at),
+        "doctor_id": c.doctor_id,
+        "doctor_name": c.doctor.user.full_name,
+        "doctor_specialization": c.doctor.specialization,
+        "patient_id": c.patient_id,
+        "patient_name": c.patient.full_name,
     }
 
 

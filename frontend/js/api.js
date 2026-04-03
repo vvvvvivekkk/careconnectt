@@ -124,10 +124,11 @@ class HealthSyncAPI {
         return this.get(q);
     }
     getDoctor(id) { return this.get(`/doctors/${id}`); }
-    createConsultation(doctorId, appointmentId) {
-        return this.post('/consultations', { doctor_id: doctorId, appointment_id: appointmentId });
+    createConsultation(doctorId, appointmentId, reason) {
+        return this.post('/consultations', { doctor_id: doctorId, appointment_id: appointmentId, reason: reason });
     }
     getConsultations() { return this.get('/consultations'); }
+    getConsultation(id) { return this.get(`/consultations/${id}`); }
     updateConsultation(id, data) { return this.put(`/consultations/${id}`, data); }
     getPrescription(consultId) { return this.get(`/consultations/${consultId}/prescription`); }
     addPrescription(data) { return this.post('/prescriptions', data); }

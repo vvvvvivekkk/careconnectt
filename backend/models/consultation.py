@@ -16,9 +16,10 @@ class Consultation(Base):
     patient_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     meeting_link = Column(String(500), nullable=False)
     meeting_room_id = Column(String(100), nullable=False)
+    reason = Column(String(255), default="")
     diagnosis = Column(Text, default="")
     treatment_plan = Column(Text, default="")
-    status = Column(String(20), default="scheduled")  # scheduled, in-progress, completed
+    status = Column(String(20), default="scheduled")  # scheduled, in-progress, completed, cancelled
     started_at = Column(DateTime, nullable=True)
     ended_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -26,6 +27,7 @@ class Consultation(Base):
     # Relationships
     appointment = relationship("Appointment", back_populates="consultation")
     doctor = relationship("Doctor", back_populates="consultations")
+    patient = relationship("User", foreign_keys=[patient_id], back_populates="consultations_as_patient")
     prescriptions = relationship("Prescription", back_populates="consultation")
 
 

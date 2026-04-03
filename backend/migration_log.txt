@@ -1,0 +1,7 @@
+Checking database at: C:\Users\chunk\Desktop\Viv\Proj\backend\healthsync.db
+Current columns in 'consultations': ['id', 'appointment_id', 'doctor_id', 'patient_id', 'meeting_link', 'meeting_room_id', 'diagnosis', 'treatment_plan', 'status', 'started_at', 'ended_at', 'created_at', 'reason']
+Column reason already exists.
+Column diagnosis already exists.
+Column treatment_plan already exists.
+Final columns: ['id', 'appointment_id', 'doctor_id', 'patient_id', 'meeting_link', 'meeting_room_id', 'diagnosis', 'treatment_plan', 'status', 'started_at', 'ended_at', 'created_at', 'reason']
+Migration process completed.

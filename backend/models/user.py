@@ -32,6 +32,7 @@ class User(Base):
     cycle_entries = relationship("CycleEntry", back_populates="user")
     health_alerts = relationship("HealthAlert", back_populates="user")
     notifications = relationship("Notification", back_populates="user")
+    consultations_as_patient = relationship("Consultation", foreign_keys="Consultation.patient_id", back_populates="patient")
 
 
 class Doctor(Base):
