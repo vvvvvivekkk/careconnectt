@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cycle Tracker — HealthSync</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+    <nav class="navbar"><div class="navbar-inner"><a href="/pages/dashboard.html" class="navbar-brand"><span class="logo-icon">💊</span><span class="text-gradient">HealthSync</span></a><div class="navbar-auth flex items-center gap-md"><button class="btn btn-ghost btn-sm" onclick="api.logout()">Logout</button></div></div></nav>
+    <div class="app-layout">
+        <aside class="sidebar"><ul class="sidebar-menu"><li class="sidebar-section-title">Main</li><li><a href="/pages/dashboard.html"><span class="icon">📊</span> Dashboard</a></li><li><a href="/pages/health-tips.html"><span class="icon">🏥</span> Health Tips</a></li><li><a href="/pages/telemedicine.html"><span class="icon">💻</span> Telemedicine</a></li><li class="sidebar-section-title">Tools</li><li><a href="/pages/cycle-tracker.html" class="active"><span class="icon">🌸</span> Cycle Tracker</a></li><li><a href="/pages/chatbot.html"><span class="icon">🤖</span> AI Chatbot</a></li><li><a href="/pages/reports.html"><span class="icon">📋</span> Reports</a></li><li><a href="/pages/appointments.html"><span class="icon">⏰</span> Appointments</a></li></ul></aside>
+        <main class="main-content">
+            <div class="page-header" style="display:flex;justify-content:space-between;align-items:center">
+                <div><h1 class="page-title">🌸 Cycle Tracker</h1><p class="page-subtitle">Track, predict, and analyze your menstrual cycle</p></div>
+                <button class="btn btn-primary" onclick="document.getElementById('log-modal').classList.add('active')">+ Log Period</button>
+            </div>
+
+            <div class="tabs">
+                <button class="tab active" onclick="showCycleTab('predictions')">Predictions</button>
+                <button class="tab" onclick="showCycleTab('history')">History</button>
+                <button class="tab" onclick="showCycleTab('analysis')">Analysis</button>
+            </div>
+
+            <!-- Predictions Tab -->
+            <div id="tab-predictions">
+                <div class="stats-grid" id="cycle-stats"></div>
+                <div class="section-header"><h3 class="section-title">Upcoming</h3></div>
+                <div id="predictions-list"><div class="empty-state"><p>Loading predictions...</p></div></div>
+                <div class="section-header" style="margin-top:2rem"><h3 class="section-title">🔔 Reminders</h3></div>
+                <div id="reminders-list"></div>
+            </div>
+
+            <!-- History Tab -->
+            <div id="tab-history" style="display:none">
+                <div class="cycle-timeline" id="cycle-history"><div class="empty-state"><p>Loading history...</p></div></div>
+            </div>
+
+            <!-- Analysis Tab -->
+            <div id="tab-analysis" style="display:none">
+                <div id="analysis-result"><div class="empty-state"><p>Loading analysis...</p></div></div>
+            </div>
+
+            <!-- Log Modal -->
+            <div class="modal-overlay" id="log-modal">
+                <div class="modal-content">
+                    <div class="modal-header"><h3>Log Period</h3><button class="modal-close" onclick="document.getElementById('log-modal').classList.remove('active')">✕</button></div>
+                    <form id="log-form">
+                        <div class="form-group"><label class="form-label">Period Start Date</label><input type="date" class="form-input" id="cycle-start" required></div>
+                        <div class="form-group"><label class="form-label">Period End Date (optional)</label><input type="date" class="form-input" id="cycle-end"></div>
+                        <div class="form-group"><label class="form-label">Flow Intensity</label>
+                            <select class="form-select" id="cycle-flow"><option value="light">Light</option><option value="medium" selected>Medium</option><option value="heavy">Heavy</option></select>
+                        </div>
+                        <div class="form-group"><label class="form-label">Symptoms</label><input type="text" class="form-input" id="cycle-symptoms" placeholder="Cramps, headache, bloating..."></div>
+                        <div class="form-group"><label class="form-label">Notes</label><textarea class="form-textarea" id="cycle-notes" rows="2" placeholder="Any notes..."></textarea></div>
+                        <button type="submit" class="btn btn-primary btn-block">Save Entry</button>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="/js/api.js"></script>
+    <script>
+        if (!requireAuth()) throw 'auth';
+
+        function showCycleTab(tab) {
+            ['predictions', 'history', 'analysis'].forEach(t => {
+                document.getElementById(`tab-${t}`).style.display = t === tab ? 'block' : 'none';
+            });
+            document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', 
+                (tab === 'predictions' && i === 0) || (tab === 'history' && i === 1) || (tab === 'analysis' && i === 2)));
+            if (tab === 'history') loadHistory();
+            if (tab === 'analysis') loadAnalysis();
+        }
+
+        async function loadPredictions() {
+            try {
+                const data = await api.getCyclePredictions();
+                const stats = document.getElementById('cycle-stats');
+                const list = document.getElementById('predictions-list');
+                if (data.predictions?.length) {
+                    const p = data.predictions[0];
+                    stats.innerHTML = `
+                        <div class="stat-card"><div class="stat-icon">📅</div><div class="stat-value">${p.predicted_start}</div><div class="stat-label">Next Period</div></div>
+                        <div class="stat-card"><div class="stat-icon">🌟</div><div class="stat-value">${p.predicted_ovulation}</div><div class="stat-label">Next Ovulation</div></div>
+                        <div class="stat-card"><div class="stat-icon">🔄</div><div class="stat-value">${p.cycle_length} days</div><div class="stat-label">Avg Cycle Length</div></div>
+                        <div class="stat-card"><div class="stat-icon">📊</div><div class="stat-value">${(p.confidence * 100).toFixed(0)}%</div><div class="stat-label">Prediction Confidence</div></div>`;
+                    list.innerHTML = data.predictions.map(p => `
+                        <div class="alert-card info">
+                            <span class="alert-icon">🩸</span>
+                            <div><div class="alert-title">Period: ${p.predicted_start} → ${p.predicted_end}</div>
+                            <div class="alert-message">Ovulation: ${p.predicted_ovulation} · Confidence: ${(p.confidence * 100).toFixed(0)}%</div></div>
+                        </div>`).join('');
+                } else {
+                    stats.innerHTML = '<div class="stat-card" style="grid-column:1/-1"><div class="stat-icon">🌸</div><div class="stat-label">Log your first period to get predictions!</div></div>';
+                    list.innerHTML = '';
+                }
+
+                const reminders = await api.getCycleReminders();
+                const rlist = document.getElementById('reminders-list');
+                if (reminders.reminders?.length) {
+                    rlist.innerHTML = reminders.reminders.map(r => `
+                        <div class="alert-card ${r.urgency === 'high' ? 'warning' : 'info'}">
+                            <span class="alert-icon">${r.type === 'period' ? '🩸' : '🌟'}</span>
+                            <div><div class="alert-title">${r.title}</div><div class="alert-message">${r.message}</div></div>
+                        </div>`).join('');
+                } else { rlist.innerHTML = '<p style="color:var(--text-muted);font-size:0.9rem">No upcoming reminders</p>'; }
+            } catch(e) { console.log(e); }
+        }
+
+        async function loadHistory() {
+            try {
+                const data = await api.getCycles();
+                const el = document.getElementById('cycle-history');
+                if (!data.entries?.length) { el.innerHTML = '<div class="empty-state"><div class="icon">🌸</div><h3>No entries yet</h3><p>Log your first period to start tracking.</p></div>'; return; }
+                el.innerHTML = data.entries.map(e => {
+                    const d = new Date(e.period_start);
+                    return `<div class="cycle-entry">
+                        <div class="cycle-date"><div class="day">${d.getDate()}</div><div class="month">${d.toLocaleString('default',{month:'short'})} ${d.getFullYear()}</div></div>
+                        <div class="cycle-details"><div class="cycle-length">${e.cycle_length} day cycle · ${e.flow_intensity} flow</div>
+                        <div class="cycle-symptoms">${e.period_end ? `Ended: ${e.period_end}` : 'Ongoing'} ${e.notes ? '· ' + e.notes : ''}</div></div>
+                        <span class="badge badge-${e.flow_intensity === 'heavy' ? 'danger' : e.flow_intensity === 'light' ? 'info' : 'warning'}">${e.flow_intensity}</span>
+                    </div>`;
+                }).join('');
+            } catch(e) { showToast('Failed to load history', 'error'); }
+        }
+
+        async function loadAnalysis() {
+            try {
+                const data = await api.getCycleAnalysis();
+                const el = document.getElementById('analysis-result');
+                el.innerHTML = `
+                    <div class="glass-card" style="margin-bottom:1.5rem">
+                        <h3 style="margin-bottom:1rem">Cycle Analysis</h3>
+                        <div style="display:flex;gap:2rem;flex-wrap:wrap;margin-bottom:1.5rem">
+                            <div><span style="color:var(--text-muted);font-size:0.8rem">STATUS</span><br><span class="badge badge-${data.status === 'regular' ? 'success' : 'warning'}" style="margin-top:4px">${data.status || 'N/A'}</span></div>
+                            <div><span style="color:var(--text-muted);font-size:0.8rem">AVG CYCLE</span><br><strong>${data.average_cycle_length || '--'} days</strong></div>
+                            <div><span style="color:var(--text-muted);font-size:0.8rem">ANALYZED</span><br><strong>${data.total_cycles_analyzed || 0} cycles</strong></div>
+                            <div><span style="color:var(--text-muted);font-size:0.8rem">IRREGULAR</span><br><strong>${data.irregular_cycles || 0} cycles</strong></div>
+                        </div>
+                        <h4 style="margin-bottom:0.75rem">Insights</h4>
+                        ${(data.insights || []).map(i => `<div class="alert-card info" style="margin-bottom:0.5rem"><span class="alert-icon">💡</span><div class="alert-message">${i}</div></div>`).join('')}
+                    </div>`;
+            } catch(e) { showToast('Failed to load analysis', 'error'); }
+        }
+
+        document.getElementById('log-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                const symptoms = document.getElementById('cycle-symptoms').value.split(',').map(s => s.trim()).filter(Boolean);
+                await api.logCycle({
+                    period_start: document.getElementById('cycle-start').value,
+                    period_end: document.getElementById('cycle-end').value,
+                    flow_intensity: document.getElementById('cycle-flow').value,
+                    symptoms: JSON.stringify(symptoms),
+                    notes: document.getElementById('cycle-notes').value,
+                });
+                showToast('Period logged!', 'success');
+                document.getElementById('log-modal').classList.remove('active');
+                document.getElementById('log-form').reset();
+                loadPredictions();
+            } catch(e) { showToast(e.message, 'error'); }
+        });
+
+        loadPredictions();
+    </script>
+</body>
+</html>

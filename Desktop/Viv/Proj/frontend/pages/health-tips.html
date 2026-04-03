@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Tips & Alerts — HealthSync</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+    <nav class="navbar"><div class="navbar-inner"><a href="/pages/dashboard.html" class="navbar-brand"><span class="logo-icon">💊</span><span class="text-gradient">HealthSync</span></a><div class="navbar-auth flex items-center gap-md"><button class="btn btn-ghost btn-sm" onclick="api.logout()">Logout</button></div></div></nav>
+    <div class="app-layout">
+        <aside class="sidebar"><ul class="sidebar-menu"><li class="sidebar-section-title">Main</li><li><a href="/pages/dashboard.html"><span class="icon">📊</span> Dashboard</a></li><li><a href="/pages/health-tips.html" class="active"><span class="icon">🏥</span> Health Tips</a></li><li><a href="/pages/telemedicine.html"><span class="icon">💻</span> Telemedicine</a></li><li class="sidebar-section-title">Tools</li><li><a href="/pages/cycle-tracker.html"><span class="icon">🌸</span> Cycle Tracker</a></li><li><a href="/pages/chatbot.html"><span class="icon">🤖</span> AI Chatbot</a></li><li><a href="/pages/reports.html"><span class="icon">📋</span> Reports</a></li><li><a href="/pages/appointments.html"><span class="icon">⏰</span> Appointments</a></li></ul></aside>
+        <main class="main-content">
+            <div class="page-header">
+                <h1 class="page-title">🏥 Health Tips & Alerts</h1>
+                <p class="page-subtitle">Personalized health insights based on your conditions and environment</p>
+            </div>
+
+            <!-- Environment Gauges -->
+            <div class="stats-grid" id="env-stats">
+                <div class="stat-card"><div class="stat-icon">🌡️</div><div class="stat-value" id="env-temp">--</div><div class="stat-label">Temperature</div></div>
+                <div class="stat-card"><div class="stat-icon">💧</div><div class="stat-value" id="env-humidity">--</div><div class="stat-label">Humidity</div></div>
+                <div class="stat-card"><div class="stat-icon">😷</div><div class="stat-value" id="env-aqi">--</div><div class="stat-label">Air Quality</div></div>
+                <div class="stat-card"><div class="stat-icon">☀️</div><div class="stat-value" id="env-uv">--</div><div class="stat-label">UV Index</div></div>
+            </div>
+
+            <div class="two-columns">
+                <!-- Personalized Tips -->
+                <div>
+                    <div class="section-header"><h3 class="section-title">⚠️ Personalized Alerts</h3></div>
+                    <div id="personalized-tips"><div class="empty-state" style="padding:1.5rem"><p>Loading...</p></div></div>
+                </div>
+                <!-- General Tips -->
+                <div>
+                    <div class="section-header"><h3 class="section-title">💡 General Health Tips</h3></div>
+                    <div id="general-tips"><div class="empty-state" style="padding:1.5rem"><p>Loading...</p></div></div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="/js/api.js"></script>
+    <script>
+        if (!requireAuth()) throw 'auth';
+        async function load() {
+            try {
+                const data = await api.getHealthTips();
+                const env = data.environment;
+                document.getElementById('env-temp').textContent = `${env.temperature}°C`;
+                document.getElementById('env-humidity').textContent = `${env.humidity}%`;
+                document.getElementById('env-aqi').innerHTML = `${env.air_quality_index}<br><small style="font-size:0.6rem;color:var(--text-muted)">${env.air_quality_label}</small>`;
+                document.getElementById('env-uv').textContent = env.uv_index;
+
+                const ptips = document.getElementById('personalized-tips');
+                if (data.personalized_tips?.length) {
+                    ptips.innerHTML = data.personalized_tips.map(t => `
+                        <div class="alert-card ${t.severity}">
+                            <span class="alert-icon">${t.icon}</span>
+                            <div><div class="alert-title">${t.category}</div><div class="alert-message">${t.tip}</div></div>
+                        </div>`).join('');
+                } else {
+                    ptips.innerHTML = '<div class="alert-card success"><span class="alert-icon">✅</span><div><div class="alert-title">All Good!</div><div class="alert-message">No condition-specific alerts right now. Add conditions in profile for personalized tips.</div></div></div>';
+                }
+
+                const gtips = document.getElementById('general-tips');
+                gtips.innerHTML = data.general_tips.map(t => `
+                    <div class="alert-card ${t.severity}">
+                        <span class="alert-icon">${t.icon}</span>
+                        <div><div class="alert-title">${t.category}</div><div class="alert-message">${t.tip}</div></div>
+                    </div>`).join('');
+            } catch(e) { showToast('Failed to load health tips', 'error'); }
+        }
+        load();
+    </script>
+</body>
+</html>

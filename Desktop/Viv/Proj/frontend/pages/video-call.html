@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Call — HealthSync</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <style>
+        .video-page{min-height:100vh;padding:80px 2rem 2rem;background:var(--bg-primary);}
+        .video-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;}
+        .video-frame{width:100%;height:calc(100vh - 180px);border-radius:var(--radius-lg);overflow:hidden;border:1px solid var(--border-color);background:#000;}
+        .video-frame iframe{width:100%;height:100%;border:none;}
+    </style>
+</head>
+<body>
+    <nav class="navbar"><div class="navbar-inner"><a href="/pages/dashboard.html" class="navbar-brand"><span class="logo-icon">💊</span><span class="text-gradient">HealthSync</span></a><div class="navbar-auth"><a href="/pages/telemedicine.html" class="btn btn-ghost btn-sm">← Back</a><button class="btn btn-danger btn-sm" onclick="endCall()">End Call</button></div></div></nav>
+    <div class="video-page">
+        <div class="video-header">
+            <h2 id="call-title">Video Consultation</h2>
+            <span class="badge badge-success" id="call-status">● Connected</span>
+        </div>
+        <div class="video-frame" id="video-frame">
+            <div class="empty-state" style="height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column">
+                <div class="icon">📹</div>
+                <h3>Connecting...</h3>
+                <p>Loading your video consultation</p>
+            </div>
+        </div>
+    </div>
+    <script src="/js/api.js"></script>
+    <script>
+    const params=new URLSearchParams(location.search);
+    const room=params.get('room');
+    if(room){document.getElementById('video-frame').innerHTML=`<iframe src="https://meet.jit.si/${room}" allow="camera;microphone;display-capture;fullscreen"></iframe>`;}
+    function endCall(){if(confirm('End this call?'))window.location.href='/pages/telemedicine.html';}
+    </script>
+</body>
+</html>

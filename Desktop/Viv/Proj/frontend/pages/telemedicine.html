@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telemedicine — HealthSync</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+    <nav class="navbar"><div class="navbar-inner"><a href="/pages/dashboard.html" class="navbar-brand"><span class="logo-icon">💊</span><span class="text-gradient">HealthSync</span></a><div class="navbar-auth flex items-center gap-md"><button class="btn btn-ghost btn-sm" onclick="api.logout()">Logout</button></div></div></nav>
+    <div class="app-layout">
+        <aside class="sidebar"><ul class="sidebar-menu"><li class="sidebar-section-title">Main</li><li><a href="/pages/dashboard.html"><span class="icon">📊</span> Dashboard</a></li><li><a href="/pages/health-tips.html"><span class="icon">🏥</span> Health Tips</a></li><li><a href="/pages/telemedicine.html" class="active"><span class="icon">💻</span> Telemedicine</a></li><li class="sidebar-section-title">Tools</li><li><a href="/pages/cycle-tracker.html"><span class="icon">🌸</span> Cycle Tracker</a></li><li><a href="/pages/chatbot.html"><span class="icon">🤖</span> AI Chatbot</a></li><li><a href="/pages/reports.html"><span class="icon">📋</span> Reports</a></li><li><a href="/pages/appointments.html"><span class="icon">⏰</span> Appointments</a></li></ul></aside>
+        <main class="main-content">
+            <div class="page-header">
+                <h1 class="page-title">💻 Telemedicine</h1>
+                <p class="page-subtitle">Find doctors and start video consultations</p>
+            </div>
+
+            <!-- Search & Filter -->
+            <div class="search-bar" style="margin-bottom:1.5rem;max-width:500px">
+                <input type="text" id="doctor-search" placeholder="Search doctors by name...">
+                <button onclick="searchDoctors()">🔍</button>
+            </div>
+            <div class="filter-group" id="specialization-filters"></div>
+
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('doctors')">Find Doctors</button>
+                <button class="tab" onclick="showTab('consultations')">My Consultations</button>
+            </div>
+
+            <!-- Doctors Grid -->
+            <div id="doctors-tab">
+                <div class="cards-grid" id="doctors-grid">
+                    <div class="empty-state"><p>Loading doctors...</p></div>
+                </div>
+            </div>
+
+            <!-- Consultations -->
+            <div id="consultations-tab" style="display:none">
+                <div id="consultations-list">
+                    <div class="empty-state"><p>Loading consultations...</p></div>
+                </div>
+            </div>
+
+            <!-- Video Call Modal -->
+            <div class="modal-overlay" id="video-modal">
+                <div class="modal-content" style="max-width:900px;padding:1.5rem">
+                    <div class="modal-header">
+                        <h3>Video Consultation</h3>
+                        <button class="modal-close" onclick="closeVideoModal()">✕</button>
+                    </div>
+                    <div class="video-container" id="video-container" style="height:500px"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="/js/api.js"></script>
+    <script>
+        if (!requireAuth()) throw 'auth';
+        const specializations = ['All', 'Cardiologist', 'Dermatologist', 'Gynecologist', 'General Physician', 'Pulmonologist', 'Endocrinologist', 'Neurologist', 'Orthopedist'];
+        let currentFilter = '';
+
+        // Render filter buttons
+        document.getElementById('specialization-filters').innerHTML = specializations.map(s =>
+            `<button class="filter-btn ${s === 'All' ? 'active' : ''}" onclick="filterBySpec('${s === 'All' ? '' : s}', this)">${s}</button>`
+        ).join('');
+
+        function showTab(tab) {
+            document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', (tab === 'doctors' && i === 0) || (tab === 'consultations' && i === 1)));
+            document.getElementById('doctors-tab').style.display = tab === 'doctors' ? 'block' : 'none';
+            document.getElementById('consultations-tab').style.display = tab === 'consultations' ? 'block' : 'none';
+            if (tab === 'consultations') loadConsultations();
+        }
+
+        function filterBySpec(spec, btn) {
+            currentFilter = spec;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            loadDoctors();
+        }
+
+        function searchDoctors() { loadDoctors(); }
+
+        async function loadDoctors() {
+            const search = document.getElementById('doctor-search').value;
+            try {
+                const data = await api.getDoctors(currentFilter, search);
+                const grid = document.getElementById('doctors-grid');
+                if (!data.doctors?.length) {
+                    grid.innerHTML = '<div class="empty-state"><div class="icon">👨‍⚕️</div><h3>No doctors found</h3><p>Try a different specialization or search term.</p></div>';
+                    return;
+                }
+                const colors = ['var(--gradient-primary)', 'var(--gradient-purple)', 'var(--gradient-pink)', 'var(--gradient-blue)'];
+                grid.innerHTML = data.doctors.map((doc, i) => `
+                    <div class="doctor-card">
+                        <div class="doctor-avatar" style="background:${colors[i % colors.length]}">
+                            ${doc.name.split(' ').map(n => n[0]).join('').slice(0,2)}
+                        </div>
+                        <div class="doctor-name">${doc.name}</div>
+                        <div class="doctor-spec">${doc.specialization}</div>
+                        <div class="doctor-info">${doc.qualification} · ${doc.experience_years} yrs · ${doc.hospital}</div>
+                        <div class="doctor-rating">⭐ ${doc.rating} (${doc.total_reviews} reviews)</div>
+                        <div class="doctor-fee">₹${doc.consultation_fee}</div>
+                        <div style="display:flex;gap:0.5rem;margin-top:1rem">
+                            <button class="btn btn-primary btn-sm" onclick="startConsultation(${doc.id})">📹 Video Call</button>
+                            <a href="/pages/appointments.html?doctor=${doc.id}" class="btn btn-secondary btn-sm">📅 Book</a>
+                        </div>
+                    </div>
+                `).join('');
+            } catch(e) { showToast('Failed to load doctors', 'error'); }
+        }
+
+        async function startConsultation(doctorId) {
+            try {
+                const res = await api.createConsultation(doctorId);
+                showToast('Consultation created!', 'success');
+                document.getElementById('video-container').innerHTML = `<iframe src="${res.meeting_link}" allow="camera;microphone;display-capture" style="width:100%;height:100%;border:none"></iframe>`;
+                document.getElementById('video-modal').classList.add('active');
+            } catch(e) { showToast(e.message, 'error'); }
+        }
+
+        function closeVideoModal() {
+            document.getElementById('video-modal').classList.remove('active');
+            document.getElementById('video-container').innerHTML = '';
+        }
+
+        async function loadConsultations() {
+            try {
+                const data = await api.getConsultations();
+                const list = document.getElementById('consultations-list');
+                if (!data.consultations?.length) {
+                    list.innerHTML = '<div class="empty-state"><div class="icon">📹</div><h3>No consultations yet</h3><p>Start a video consultation with a doctor.</p></div>';
+                    return;
+                }
+                list.innerHTML = data.consultations.map(c => `
+                    <div class="alert-card info" style="cursor:pointer" onclick="window.open('${c.meeting_link}', '_blank')">
+                        <span class="alert-icon">📹</span>
+                        <div style="flex:1">
+                            <div class="alert-title">Consultation #${c.id}</div>
+                            <div class="alert-message">${c.diagnosis || 'Pending diagnosis'} · ${formatDate(c.created_at)}</div>
+                        </div>
+                        <span class="badge badge-${c.status === 'completed' ? 'success' : 'info'}">${c.status}</span>
+                    </div>
+                `).join('');
+            } catch(e) { showToast('Failed to load consultations', 'error'); }
+        }
+
+        loadDoctors();
+    </script>
+</body>
+</html>

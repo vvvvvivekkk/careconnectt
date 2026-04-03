@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — HealthSync</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <a href="/pages/dashboard.html" class="navbar-brand">
+                <span class="logo-icon">💊</span>
+                <span class="text-gradient">HealthSync</span>
+            </a>
+            <div class="navbar-auth flex items-center gap-md">
+                <span id="user-greeting" style="color:var(--text-secondary);font-size:0.9rem;"></span>
+                <button class="btn btn-ghost btn-sm" onclick="api.logout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <ul class="sidebar-menu">
+                <li class="sidebar-section-title">Main</li>
+                <li><a href="/pages/dashboard.html" class="active"><span class="icon">📊</span> Dashboard</a></li>
+                <li><a href="/pages/health-tips.html"><span class="icon">🏥</span> Health Tips</a></li>
+                <li><a href="/pages/telemedicine.html"><span class="icon">💻</span> Telemedicine</a></li>
+                <li class="sidebar-section-title">Tools</li>
+                <li><a href="/pages/cycle-tracker.html"><span class="icon">🌸</span> Cycle Tracker</a></li>
+                <li><a href="/pages/chatbot.html"><span class="icon">🤖</span> AI Chatbot</a></li>
+                <li><a href="/pages/reports.html"><span class="icon">📋</span> Reports</a></li>
+                <li><a href="/pages/appointments.html"><span class="icon">⏰</span> Appointments</a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h1 class="page-title">Dashboard</h1>
+                <p class="page-subtitle" id="dashboard-subtitle">Welcome back! Here's your health overview.</p>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid" id="stats-grid">
+                <div class="stat-card animate-fade-up delay-1">
+                    <div class="stat-icon">🌡️</div>
+                    <div class="stat-value" id="stat-temp">--°C</div>
+                    <div class="stat-label">Temperature</div>
+                </div>
+                <div class="stat-card animate-fade-up delay-2">
+                    <div class="stat-icon">😷</div>
+                    <div class="stat-value" id="stat-aqi">--</div>
+                    <div class="stat-label">Air Quality Index</div>
+                </div>
+                <div class="stat-card animate-fade-up delay-3">
+                    <div class="stat-icon">📅</div>
+                    <div class="stat-value" id="stat-appointments">0</div>
+                    <div class="stat-label">Upcoming Appointments</div>
+                </div>
+                <div class="stat-card animate-fade-up delay-4">
+                    <div class="stat-icon">🔔</div>
+                    <div class="stat-value" id="stat-alerts">0</div>
+                    <div class="stat-label">Active Alerts</div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="section-header">
+                <h3 class="section-title">Quick Actions</h3>
+            </div>
+            <div class="quick-actions">
+                <a href="/pages/telemedicine.html" class="quick-action-btn animate-fade-up delay-1">
+                    <span class="icon">📹</span> Video Consult
+                </a>
+                <a href="/pages/chatbot.html" class="quick-action-btn animate-fade-up delay-2">
+                    <span class="icon">🤖</span> Ask AI
+                </a>
+                <a href="/pages/reports.html" class="quick-action-btn animate-fade-up delay-3">
+                    <span class="icon">📋</span> Upload Report
+                </a>
+                <a href="/pages/appointments.html" class="quick-action-btn animate-fade-up delay-4">
+                    <span class="icon">📅</span> Book Appointment
+                </a>
+                <a href="/pages/cycle-tracker.html" class="quick-action-btn animate-fade-up delay-5">
+                    <span class="icon">🌸</span> Cycle Tracker
+                </a>
+                <a href="/pages/health-tips.html" class="quick-action-btn animate-fade-up delay-1">
+                    <span class="icon">💡</span> Health Tips
+                </a>
+            </div>
+
+            <!-- Two Column Layout -->
+            <div class="two-columns">
+                <!-- Health Alerts -->
+                <div>
+                    <div class="section-header">
+                        <h3 class="section-title">Recent Alerts</h3>
+                        <a href="/pages/health-tips.html" class="btn btn-ghost btn-sm">View All</a>
+                    </div>
+                    <div id="alerts-feed">
+                        <div class="empty-state" style="padding:2rem">
+                            <p>Loading alerts...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notifications -->
+                <div>
+                    <div class="section-header">
+                        <h3 class="section-title">Notifications</h3>
+                    </div>
+                    <div id="notifications-feed">
+                        <div class="empty-state" style="padding:2rem">
+                            <p>Loading notifications...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script>
+        if (!requireAuth()) throw 'auth';
+
+        const user = api.getUser();
+        document.getElementById('user-greeting').textContent = `Hi, ${user?.full_name || 'User'} 👋`;
+        document.getElementById('dashboard-subtitle').textContent = 
+            `Welcome back, ${user?.full_name?.split(' ')[0] || ''}! Here's your health overview for today.`;
+
+        // Load dashboard data
+        async function loadDashboard() {
+            try {
+                // Environment
+                const env = await api.getEnvironment();
+                if (env) {
+                    document.getElementById('stat-temp').textContent = `${env.temperature}°C`;
+                    document.getElementById('stat-aqi').textContent = env.air_quality_index;
+                    document.getElementById('stat-aqi').style.color = 
+                        env.air_quality_index > 100 ? 'var(--accent-red)' : 'var(--primary)';
+                }
+            } catch(e) { console.log('Env error:', e); }
+
+            try {
+                // Appointments
+                const appts = await api.getAppointmentReminders();
+                if (appts) {
+                    document.getElementById('stat-appointments').textContent = appts.reminders?.length || 0;
+                }
+            } catch(e) { console.log('Appt error:', e); }
+
+            try {
+                // Health Alerts
+                const alerts = await api.getHealthAlerts();
+                const alertsFeed = document.getElementById('alerts-feed');
+                if (alerts?.alerts?.length) {
+                    document.getElementById('stat-alerts').textContent = alerts.alerts.length;
+                    alertsFeed.innerHTML = alerts.alerts.slice(0, 4).map(a => `
+                        <div class="alert-card ${a.severity}">
+                            <span class="alert-icon">${a.severity === 'critical' ? '🚨' : a.severity === 'warning' ? '⚠️' : 'ℹ️'}</span>
+                            <div>
+                                <div class="alert-title">${a.title}</div>
+                                <div class="alert-message">${a.message}</div>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    alertsFeed.innerHTML = `
+                        <div class="alert-card success">
+                            <span class="alert-icon">✅</span>
+                            <div>
+                                <div class="alert-title">All Clear!</div>
+                                <div class="alert-message">No active health alerts. Keep up the healthy lifestyle!</div>
+                            </div>
+                        </div>`;
+                }
+            } catch(e) { console.log('Alert error:', e); }
+
+            try {
+                // Notifications
+                const notifs = await api.getNotifications();
+                const notifFeed = document.getElementById('notifications-feed');
+                if (notifs?.notifications?.length) {
+                    notifFeed.innerHTML = notifs.notifications.slice(0, 5).map(n => `
+                        <div class="activity-item">
+                            <div class="activity-dot ${n.is_read ? '' : 'orange'}"></div>
+                            <div>
+                                <div class="activity-text"><strong>${n.title}</strong> — ${n.message}</div>
+                                <div class="activity-time">${timeAgo(n.created_at)}</div>
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    notifFeed.innerHTML = '<div class="empty-state" style="padding:2rem"><p style="color:var(--text-muted)">No notifications yet.</p></div>';
+                }
+            } catch(e) { console.log('Notif error:', e); }
+        }
+
+        loadDashboard();
+    </script>
+</body>
+</html>

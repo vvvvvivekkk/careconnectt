@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="HealthSync — Your comprehensive healthcare platform. Personalized health tips, telemedicine, cycle tracking, AI chatbot, medical report analysis, and appointment management.">
+    <title>HealthSync — Comprehensive Healthcare Platform</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <style>
+        /* --- Hero Section --- */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            padding-top: 72px;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -25%;
+            width: 800px;
+            height: 800px;
+            background: radial-gradient(circle, rgba(0, 212, 170, 0.08) 0%, transparent 70%);
+            border-radius: 50%;
+            animation: float 8s ease-in-out infinite;
+        }
+
+        .hero::after {
+            content: '';
+            position: absolute;
+            bottom: -30%;
+            left: -20%;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(108, 99, 255, 0.06) 0%, transparent 70%);
+            border-radius: 50%;
+            animation: float 10s ease-in-out infinite reverse;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+        }
+
+        .hero-text { max-width: 580px; }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 20px;
+            background: rgba(0, 212, 170, 0.08);
+            border: 1px solid rgba(0, 212, 170, 0.2);
+            border-radius: 24px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+            animation: fadeUp 0.5s ease;
+        }
+
+        .hero-badge::before {
+            content: '';
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--primary);
+            animation: pulse 2s infinite;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 1.5rem;
+            animation: fadeUp 0.6s ease 0.1s both;
+        }
+
+        .hero-description {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+            margin-bottom: 2rem;
+            animation: fadeUp 0.6s ease 0.2s both;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 1rem;
+            animation: fadeUp 0.6s ease 0.3s both;
+        }
+
+        .hero-visual {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            animation: fadeUp 0.8s ease 0.4s both;
+        }
+
+        .hero-cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            max-width: 450px;
+        }
+
+        .hero-card {
+            background: var(--bg-glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem;
+            transition: var(--transition-normal);
+        }
+
+        .hero-card:hover {
+            transform: translateY(-4px);
+            border-color: var(--border-active);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .hero-card:nth-child(2) { transform: translateY(20px); }
+        .hero-card:nth-child(2):hover { transform: translateY(16px); }
+        .hero-card:nth-child(4) { transform: translateY(20px); }
+        .hero-card:nth-child(4):hover { transform: translateY(16px); }
+
+        .hero-card-icon {
+            font-size: 2rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .hero-card h4 { font-size: 0.9rem; margin-bottom: 4px; }
+        .hero-card p { font-size: 0.75rem; color: var(--text-muted); }
+
+        /* --- Features Section --- */
+        .features-section {
+            padding: 6rem 0;
+            position: relative;
+        }
+
+        .features-section::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, var(--border-color), transparent);
+        }
+
+        .features-header {
+            text-align: center;
+            max-width: 600px;
+            margin: 0 auto 4rem;
+        }
+
+        .features-header h2 { margin-bottom: 1rem; }
+        .features-header p { color: var(--text-secondary); font-size: 1.05rem; }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+
+        .feature-card {
+            background: var(--gradient-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            padding: 2rem;
+            transition: var(--transition-normal);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient-primary);
+            transform: scaleX(0);
+            transition: transform 0.4s ease;
+        }
+
+        .feature-card:hover::before { transform: scaleX(1); }
+
+        .feature-card:hover {
+            transform: translateY(-6px);
+            border-color: var(--border-active);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .feature-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .feature-card h3 { font-size: 1.15rem; margin-bottom: 0.75rem; }
+        .feature-card p { color: var(--text-secondary); font-size: 0.9rem; line-height: 1.6; }
+
+        .feature-card .feature-tag {
+            display: inline-block;
+            margin-top: 1rem;
+            font-size: 0.75rem;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* Feature icon colors */
+        .f-health .feature-icon { background: rgba(0, 212, 170, 0.1); }
+        .f-tele .feature-icon { background: rgba(79, 195, 247, 0.1); }
+        .f-cycle .feature-icon { background: rgba(255, 107, 157, 0.1); }
+        .f-chat .feature-icon { background: rgba(108, 99, 255, 0.1); }
+        .f-report .feature-icon { background: rgba(255, 138, 80, 0.1); }
+        .f-appt .feature-icon { background: rgba(255, 217, 61, 0.1); }
+
+        /* --- Stats Section --- */
+        .stats-section {
+            padding: 4rem 0;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: center;
+            gap: 5rem;
+        }
+
+        .stat-item { text-align: center; }
+        .stat-item .number {
+            font-family: var(--font-heading);
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .stat-item .label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+
+        /* --- CTA Section --- */
+        .cta-section {
+            padding: 6rem 0;
+            text-align: center;
+        }
+
+        .cta-card {
+            background: var(--gradient-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            padding: 4rem;
+            max-width: 700px;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at top right, rgba(0, 212, 170, 0.08), transparent 60%);
+        }
+
+        .cta-card h2 { margin-bottom: 1rem; position: relative; }
+        .cta-card p { color: var(--text-secondary); margin-bottom: 2rem; position: relative; max-width: 480px; margin-left: auto; margin-right: auto; }
+        .cta-card .hero-buttons { justify-content: center; position: relative; }
+
+        /* --- Footer --- */
+        .footer {
+            padding: 3rem 0;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .footer-text { color: var(--text-muted); font-size: 0.85rem; }
+        .footer-text a { color: var(--primary); }
+
+        /* --- Landing Navbar --- */
+        .navbar-landing .navbar-links a {
+            color: var(--text-secondary);
+        }
+
+        /* --- Responsive --- */
+        @media (max-width: 1024px) {
+            .hero-content { grid-template-columns: 1fr; text-align: center; }
+            .hero-text { max-width: 100%; }
+            .hero-buttons { justify-content: center; }
+            .hero-visual { display: none; }
+            .features-grid { grid-template-columns: 1fr 1fr; }
+            .stats-row { gap: 3rem; flex-wrap: wrap; }
+        }
+
+        @media (max-width: 768px) {
+            .hero h1 { font-size: 2.5rem; }
+            .features-grid { grid-template-columns: 1fr; }
+            .stats-row { gap: 2rem; }
+            .cta-card { padding: 2.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-landing" id="landing-navbar">
+        <div class="navbar-inner">
+            <a href="/" class="navbar-brand">
+                <span class="logo-icon">💊</span>
+                <span class="text-gradient">HealthSync</span>
+            </a>
+            <ul class="navbar-links" id="nav-links">
+                <li><a href="#features">Features</a></li>
+                <li><a href="#stats">About</a></li>
+            </ul>
+            <div class="navbar-auth">
+                <a href="/pages/login.html" class="btn btn-ghost">Log In</a>
+                <a href="/pages/register.html" class="btn btn-primary btn-sm">Get Started</a>
+            </div>
+            <button class="nav-toggle" onclick="document.getElementById('nav-links').classList.toggle('show')">☰</button>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <div class="hero-content">
+                <div class="hero-text">
+                    <div class="hero-badge">
+                        <span>AI-Powered Healthcare Platform</span>
+                    </div>
+                    <h1>Your Health, <span class="text-gradient">Reimagined</span></h1>
+                    <p class="hero-description">
+                        Experience the future of healthcare with personalized health insights, 
+                        video consultations, AI-powered diagnostics, and intelligent health tracking 
+                        — all in one secure platform.
+                    </p>
+                    <div class="hero-buttons">
+                        <a href="/pages/register.html" class="btn btn-primary btn-lg">
+                            🚀 Start Free
+                        </a>
+                        <a href="#features" class="btn btn-secondary btn-lg">
+                            Explore Features
+                        </a>
+                    </div>
+                </div>
+                <div class="hero-visual">
+                    <div class="hero-cards">
+                        <div class="hero-card">
+                            <div class="hero-card-icon">🌡️</div>
+                            <h4>Health Tips</h4>
+                            <p>Personalized alerts based on your conditions</p>
+                        </div>
+                        <div class="hero-card">
+                            <div class="hero-card-icon">📹</div>
+                            <h4>Video Consult</h4>
+                            <p>Connect with doctors instantly</p>
+                        </div>
+                        <div class="hero-card">
+                            <div class="hero-card-icon">🤖</div>
+                            <h4>AI Chatbot</h4>
+                            <p>Get instant health answers</p>
+                        </div>
+                        <div class="hero-card">
+                            <div class="hero-card-icon">📊</div>
+                            <h4>Report Analysis</h4>
+                            <p>ML-powered health insights</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features-section" id="features">
+        <div class="container">
+            <div class="features-header">
+                <h2>Everything You Need for <span class="text-gradient">Better Health</span></h2>
+                <p>Six powerful modules working together to provide comprehensive healthcare management.</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card f-health animate-fade-up delay-1">
+                    <div class="feature-icon">🏥</div>
+                    <h3>Health Tips & Alerts</h3>
+                    <p>Real-time environmental monitoring with personalized health recommendations based on your medical conditions.</p>
+                    <span class="feature-tag">FR1—FR5 →</span>
+                </div>
+                <div class="feature-card f-tele animate-fade-up delay-2">
+                    <div class="feature-icon">💻</div>
+                    <h3>Telemedicine</h3>
+                    <p>Video consultations with specialists via Jitsi Meet. Search doctors, book appointments, and get digital prescriptions.</p>
+                    <span class="feature-tag">FR6—FR12 →</span>
+                </div>
+                <div class="feature-card f-cycle animate-fade-up delay-3">
+                    <div class="feature-icon">🌸</div>
+                    <h3>Cycle Tracking</h3>
+                    <p>Track menstrual cycles, predict upcoming periods and ovulation, analyze irregularities with privacy-first design.</p>
+                    <span class="feature-tag">FR13—FR17 →</span>
+                </div>
+                <div class="feature-card f-chat animate-fade-up delay-1">
+                    <div class="feature-icon">🤖</div>
+                    <h3>AI Chatbot & Image Detection</h3>
+                    <p>Health Q&A chatbot with symptom image analysis. Upload photos for AI-powered condition identification.</p>
+                    <span class="feature-tag">FR18—FR22 →</span>
+                </div>
+                <div class="feature-card f-report animate-fade-up delay-2">
+                    <div class="feature-icon">📊</div>
+                    <h3>Report Analysis</h3>
+                    <p>Upload medical reports for automated metric extraction, trend analysis, and ML-based health risk predictions.</p>
+                    <span class="feature-tag">FR23—FR28 →</span>
+                </div>
+                <div class="feature-card f-appt animate-fade-up delay-3">
+                    <div class="feature-icon">⏰</div>
+                    <h3>Appointment Manager</h3>
+                    <p>Schedule, reschedule, or cancel appointments. Automated reminders for both patients and doctors.</p>
+                    <span class="feature-tag">FR29—FR33 →</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section class="stats-section" id="stats">
+        <div class="container">
+            <div class="stats-row">
+                <div class="stat-item">
+                    <div class="number">8+</div>
+                    <div class="label">Specializations</div>
+                </div>
+                <div class="stat-item">
+                    <div class="number">40</div>
+                    <div class="label">Features</div>
+                </div>
+                <div class="stat-item">
+                    <div class="number">24/7</div>
+                    <div class="label">AI Support</div>
+                </div>
+                <div class="stat-item">
+                    <div class="number">100%</div>
+                    <div class="label">Secure & Private</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta-section">
+        <div class="container">
+            <div class="cta-card">
+                <h2>Ready to Take Control of <span class="text-gradient">Your Health</span>?</h2>
+                <p>Join HealthSync today and experience AI-powered healthcare at your fingertips. Free to start, always secure.</p>
+                <div class="hero-buttons">
+                    <a href="/pages/register.html" class="btn btn-primary btn-lg">🚀 Create Your Account</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p class="footer-text">
+                💊 <a href="/">HealthSync</a> &copy; 2026 — Built with ❤️ for better healthcare.
+                <br>Powered by FastAPI + SQLite + Jitsi Meet
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        // Scroll animation observer
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, { threshold: 0.1 });
+
+        document.querySelectorAll('.animate-fade-up').forEach(el => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(20px)';
+            el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+            observer.observe(el);
+        });
+
+        // Navbar scroll effect
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('landing-navbar');
+            if (window.scrollY > 50) {
+                nav.style.background = 'rgba(10, 14, 26, 0.95)';
+                nav.style.boxShadow = '0 2px 20px rgba(0,0,0,0.3)';
+            } else {
+                nav.style.background = 'rgba(10, 14, 26, 0.85)';
+                nav.style.boxShadow = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
